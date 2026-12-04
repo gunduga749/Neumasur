@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeumaSur: taller de averías</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: videojuego de taller, alegre y directo, para alumnos de 4.º ESO
+   IDEA: el banco de trabajo de NeumaSur: la tienda de piezas a un lado y la máquina averiada en el banco
+   PICTURE: el esquema de la máquina con el hueco parpadeando; las piezas se arrastran hasta él
+   COLOUR and TYPE: amarillo vivo, cada encargo con su color, azul aire, rojo error, verde cobro; Inter Tight + Inter
+   LAYOUT: barra de marcadores arriba, tienda a la izquierda, banco a la derecha; en móvil la tienda pasa abajo en fila */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffd60a,#1b1a10);--panel:light-dark(#fff,#202227);--ink:light-dark(#121418,#eef1f4);--soft:light-dark(#4d5560,#a8b0ba);
+ --line:light-dark(#eadb8c,#3a3d44);--air:light-dark(#0084ff,#3ea6ff);--airfill:light-dark(rgba(0,132,255,.32),rgba(62,166,255,.38));
+ --vfill:light-dark(#fff6c7,#3a3520);--cyl:light-dark(#eef3f8,#2b3038);--rod:#ff7a00;--load:#ff2d55;--exh:#ff2d2d;--src:#16c45a;
+ --bad:#ff2d2d;--good:#12b347;--c:#ff3b30}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit}
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px max(3vw,14px);background:var(--ink);color:var(--bg)}
+.logo{font:800 22px/1 "Inter Tight",sans-serif;letter-spacing:-.01em;margin-right:auto}
+.who{font-size:13px;font-weight:600;opacity:.9}
+.logo small{display:block;font:600 12px Inter,sans-serif;opacity:.75;letter-spacing:0}
+.dots{display:flex;gap:6px}.dots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.35)}
+.dots i.ok{background:var(--good);border-color:var(--good)}.dots i.ko{background:var(--bad);border-color:var(--bad)}.dots i.now{border-color:var(--bg);background:var(--c)}
+.box{background:rgba(255,255,255,.08);border-radius:12px;padding:6px 14px;text-align:right}
+.box b{display:block;font:800 26px/1.1 "Inter Tight",sans-serif;white-space:nowrap}
+.box span{font-size:12px;opacity:.8}
+.lives{display:flex;gap:4px;justify-content:flex-end;margin-top:2px}.lives i{width:14px;height:14px;border-radius:3px;background:var(--good)}.lives i.x{background:var(--bad)}
+#cobro.hit{animation:shake .45s}#cobro.hit b{color:var(--bad)}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.game{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;padding:16px max(3vw,14px) 28px;max-width:1400px;margin:0 auto}
+.shop{background:var(--panel);border-radius:14px;padding:12px;align-self:start;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+.shop h2{font:800 19px "Inter Tight",sans-serif;margin:2px 4px 2px}
+.shop p{margin:0 4px 10px;font-size:13px;color:var(--soft)}.tip-m{display:none}
+.items{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.it{border:2px solid var(--line);border-radius:10px;padding:6px 6px 7px;background:var(--panel);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;text-align:center;color:var(--ink);transition:transform .1s,border-color .1s}
+.it:hover{border-color:var(--c);transform:translateY(-2px)}
+.it.sel{border-color:var(--c);box-shadow:0 0 0 3px var(--c)}
+.it svg{width:100%;height:36px;display:block}
+.it b{display:block;font-size:13px}.it em{display:block;font-style:normal;font-size:11px;color:var(--soft);line-height:1.2;min-height:2.4em}
+.it .pr{display:inline-block;margin-top:3px;background:var(--ink);color:var(--bg);font-weight:700;font-size:12px;border-radius:99px;padding:1px 8px}
+.bench{background:var(--panel);border-radius:14px;border-top:7px solid var(--c);overflow:hidden;position:relative}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:16px 18px 0;align-items:start}
+.top h1{font:800 clamp(22px,3vw,32px)/1.08 "Inter Tight",sans-serif;margin:0;text-wrap:balance}
+.cli{font-weight:700;color:var(--c);margin:0 0 4px}
+.pago{background:var(--c);color:#fff;border-radius:12px;padding:8px 14px;text-align:center;font-weight:700;font-size:13px;white-space:nowrap}
+.pago b{display:block;font:800 24px/1 "Inter Tight",sans-serif}
+.story{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;padding:10px 18px}
+blockquote{margin:0;background:color-mix(in srgb,var(--c) 10%,var(--panel));border-left:5px solid var(--c);padding:10px 12px;border-radius:0 10px 10px 0;font-style:italic}
+.comp{font-size:15px;margin:0;padding:10px 12px;border:2px dashed var(--line);border-radius:10px}
+.board{position:relative;padding:0 10px}
+.board svg{width:100%;height:auto;display:block;max-height:58vh}
+.msg{margin:0 18px 18px;padding:10px 14px;border-radius:10px;font-weight:600;min-height:46px;background:color-mix(in srgb,var(--ink) 6%,var(--panel))}
+.msg.bad{background:color-mix(in srgb,var(--bad) 16%,var(--panel));color:light-dark(#9b0000,#ff9a9a)}
+.msg.good{background:color-mix(in srgb,var(--good) 18%,var(--panel));color:light-dark(#065f22,#8cf0ad)}
+.flash{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 var(--bad);opacity:0}
+.flash.on{animation:fl .6s}
+@keyframes fl{0%{opacity:1;box-shadow:inset 0 0 0 14px var(--bad);background:rgba(255,45,45,.18)}100%{opacity:0;box-shadow:inset 0 0 0 0 var(--bad)}}
+.hole{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.55}}
+.zone{opacity:0;transition:opacity .15s}
+body.drag .zone,body.picking .zone{opacity:1}
+body.drag .hole,body.picking .hole{animation:none;opacity:1}
+.ghost{position:fixed;left:0;top:0;width:120px;pointer-events:none;z-index:50;background:var(--panel);border:3px solid var(--c);border-radius:10px;padding:4px;box-shadow:0 12px 30px rgba(0,0,0,.3);transform:translate(-50%,-60%) rotate(-4deg)}
+.ghost svg{width:100%;height:44px;display:block}
+.ov{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(10,12,16,.55);backdrop-filter:blur(3px)}
+.ov[hidden]{display:none}
+.card{position:relative;background:var(--panel);border-radius:20px;padding:26px clamp(18px,4vw,36px);width:min(560px,100%);text-align:center;overflow:hidden;border-top:10px solid var(--c);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.card h2{font:800 clamp(28px,5vw,42px)/1.05 "Inter Tight",sans-serif;margin:0 0 6px}
+.card p{margin:0 0 12px;color:var(--soft)}
+.bill{text-align:left;margin:12px auto 14px;max-width:360px;font-weight:600}
+.bill div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line)}
+.bill .neg{color:var(--bad)}.bill .pos{color:var(--good)}
+.total{font:800 clamp(38px,8vw,60px)/1 "Inter Tight",sans-serif;margin:6px 0 14px;color:var(--good);white-space:nowrap}
+.total small{display:block;font:600 14px Inter,sans-serif;color:var(--soft)}
+.go{background:var(--c);color:#fff;border:none;border-radius:99px;padding:14px 28px;min-height:52px;font-weight:800;font-size:17px;cursor:pointer;box-shadow:0 6px 0 color-mix(in srgb,var(--c) 65%,#000)}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 65%,#000)}
+.go:focus-visible,.it:focus-visible{outline:3px solid var(--air);outline-offset:2px}
+.conf{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall 1.8s linear forwards}
+@keyframes fall{to{transform:translateY(620px) rotate(720deg);opacity:.2}}
+.res{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 16px;text-align:left}
+.res td{padding:5px 4px;border-bottom:1px solid var(--line)}.res td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.stars{font-size:38px;letter-spacing:6px;color:#ffb800;margin:0 0 6px}
+.field{display:block;text-align:left;font-weight:700;font-size:14px;margin:0 0 10px}.field input{display:block;width:100%;margin-top:4px;font:16px Inter,sans-serif;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}.field input:focus{outline:3px solid var(--c);outline-offset:1px;border-color:var(--c)}
+.go[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}.go.alt{background:var(--ink);box-shadow:0 6px 0 #000;color:var(--bg)}.btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.dlmsg{min-height:1.4em;margin:10px 0 0;font-weight:600;font-size:14px}
+.intro ul{text-align:left;margin:0 0 16px;padding-left:20px}.intro li{margin-bottom:5px}
+@media(max-width:820px){.game{grid-template-columns:minmax(0,1fr)}.shop{order:2;position:static;max-height:none}.items{display:flex;overflow-x:auto;padding-bottom:6px}.it{flex:none;width:118px;touch-action:pan-x}.items{scroll-snap-type:x proximity}.it{scroll-snap-align:start}.tip-d{display:none}.tip-m{display:inline}.story{grid-template-columns:minmax(0,1fr)}.box b{font-size:21px}.bench{order:1}}
+@media(prefers-reduced-motion:reduce){.hole,.card,.conf{animation:none}}
+</style>
+</head>
+<body>
+<div class="hud">
+ <div class="logo">NeumaSur <small>Taller de averías neumáticas</small></div>
+ <div class="who" id="who"></div><div class="dots" id="dots" aria-label="Encargos"></div>
+ <div class="box"><span>Cartera</span><b id="cart">100 €</b></div>
+ <div class="box" id="cobro"><span>A cobrar en este encargo</span><b id="acob">0 €</b><div class="lives" id="lives"></div></div>
+</div>
+<div class="game">
+ <aside class="shop">
+  <h2>Tienda de piezas</h2>
+  <p><span class="tip-d">Arrastra una pieza hasta el hueco, o tócala y después toca el hueco.</span><span class="tip-m">Desliza la fila a los lados para ver todas las piezas. Para montar una, arrástrala hacia arriba hasta el hueco, o tócala y después toca el hueco.</span></p>
+  <div class="items" id="items"></div>
+ </aside>
+ <section class="bench" id="bench">
+  <div class="top"><div><p class="cli" id="cli"></p><h1 id="tit"></h1></div><div class="pago">Paga<b id="pg"></b></div></div>
+  <div class="story"><blockquote id="q"></blockquote><p class="comp" id="cp"></p></div>
+  <div class="board"><svg id="sv" viewBox="0 0 760 400" role="img" aria-label="Esquema de la máquina averiada"></svg></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <div class="flash" id="flash"></div>
+ </section>
+</div>
+<div class="ov" id="ov"><div class="card" id="card"></div></div>
+<div class="ghost" id="ghost" hidden></div>
+<script>
+{
+const K='var(--ink)',A='var(--air)';
+const L=(p,on,d)=>`<polyline points="${p}" fill="none" stroke="${on?A:K}" stroke-width="${on?4:1.6}" stroke-linejoin="round"${d?' stroke-dasharray="6 4"':''}/>`;
+const ar=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${K}" stroke-width="1.4" marker-end="url(#ah)"/>`;
+const tee=(x,y)=>`<path d="M${x} ${y}V${y-10}M${x-6} ${y-10}H${x+6}" stroke="${K}" stroke-width="1.4" fill="none"/>`;
+const exh=(x,y)=>`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+8}" stroke="${K}" stroke-width="1.4"/><path d="M${x-6} ${y+8}H${x+6}L${x} ${y+18}Z" fill="var(--exh)" stroke="var(--exh)" stroke-width="1.4"/>`;
+const spr=(x,y)=>`<path d="M${x} ${y}l3 -6l6 12l6 -12l6 12l3 -6" fill="none" stroke="#16a34a" stroke-width="2"/>`;
+const src=(x,y)=>`<circle cx="${x}" cy="${y}" r="9" fill="var(--src)" stroke="${A}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="3" fill="#fff"/>`;
+const tx=(x,y,t,a='start',w=700,c=K,s=12.5)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-weight="${w}" font-size="${s}" fill="${c}" font-family="Inter,sans-serif">${t}</text>`;
+const sq=(x,y,w)=>`<rect x="${x}" y="${y}" width="${w}" height="36" fill="var(--vfill)" stroke="${K}" stroke-width="1.4"/>`;
+const tri=(x,y,dir)=>`<path d="M${x-12*dir} ${y-6}L${x} ${y}L${x-12*dir} ${y+6}Z" fill="var(--panel)" stroke="${K}" stroke-width="1.4"/>`;
+function act(k,x,y){
+ if(k==='push')return `<path d="M${x} ${y}H${x-10}M${x-10} ${y-8}A8 8 0 0 0 ${x-10} ${y+8}" fill="none" stroke="${K}" stroke-width="1.4"/>`;
+ if(k==='lever')return `<path d="M${x} ${y}H${x-12}M${x-12} ${y}L${x-20} ${y-14}" fill="none" stroke="${K}" stroke-width="1.4"/><circle cx="${x-20}" cy="${y-14}" r="2.5" fill="${K}"/>`;
+ if(k==='roller')return `<line x1="${x}" y1="${y}" x2="${x-10}" y2="${y}" stroke="${K}" stroke-width="1.4"/><circle cx="${x-16}" cy="${y}" r="6" fill="var(--panel)" stroke="${K}" stroke-width="1.4"/>`;
+ if(k==='pilot')return tri(x,y,1);return '';}
+function v32(x0,y0,on,left,na){const s=x0+36,b=y0+36,d=on?36:0;
+ const lf=na?ar(x0+12,y0,x0+23,b-2)+tee(x0+12,b):ar(x0+12,b,x0+12,y0+2)+tee(x0+24,b);
+ const rt=na?ar(s+12,b,s+12,y0+2)+tee(s+24,b):ar(s+12,y0,s+23,b-2)+tee(s+12,b);
+ return `<g transform="translate(${d},0)">${sq(x0,y0,36)}${sq(s,y0,36)}${lf}${rt}${act(left,x0,y0+18)}${spr(s+36,y0+18)}</g>${exh(s+24,b)}`;}
+function v52(x0,y0,on,left,right){const s=x0+48,b=y0+36,d=on?48:0;
+ const r=right==='spring'?spr(s+48,y0+18):tri(s+48,y0+18,-1);
+ return `<g transform="translate(${d},0)">${sq(x0,y0,48)}${sq(s,y0,48)}${ar(x0+24,b,x0+13,y0+2)}${ar(x0+36,y0,x0+39,b-2)}${tee(x0+8,b)}${ar(s+24,b,s+35,y0+2)}${ar(s+12,y0,s+9,b-2)}${tee(s+40,b)}${act(left,x0,y0+18)}${r}</g>${exh(s+8,b)}${exh(s+40,b)}`;}
+function cyl(x,y,dbl,pos,capP,rodP){const px=x+24+pos*86;let o=`<rect x="${x}" y="${y}" width="140" height="26" fill="var(--cyl)"/>`;
+ if(capP)o+=`<rect x="${x}" y="${y}" width="${px-x}" height="26" fill="var(--airfill)"/>`;
+ if(rodP)o+=`<rect x="${px}" y="${y}" width="${x+140-px}" height="26" fill="var(--airfill)"/>`;
+ o+=`<rect x="${x}" y="${y}" width="140" height="26" fill="none" stroke="${K}" stroke-width="1.6"/>`;
+ if(!dbl){const st=(x+136-(px+4))/8;let d=`M${px+4} ${y+13}l${st/2} -8`;for(let i=0;i<7;i++)d+=`l${st} ${i%2?-16:16}`;d+=`l${st/2} -8`;o+=`<path d="${d}" fill="none" stroke="#16a34a" stroke-width="1.8"/>`;}
+ return o+`<rect x="${px}" y="${y+10}" width="130" height="6" fill="var(--rod)"/><rect x="${px-3}" y="${y}" width="7" height="26" fill="var(--rod)"/><rect x="${px+130}" y="${y-8}" width="12" height="42" rx="3" fill="var(--load)"/>`;}
+function reg(x,y,uni,open){const g=uni?5:5;let o=`<rect x="${x-26}" y="${y-24}" width="56" height="48" rx="4" fill="var(--panel)" stroke="var(--soft)" stroke-dasharray="4 3"/><line x1="${x}" y1="${y-24}" x2="${x}" y2="${y+24}" stroke="${K}" stroke-width="1.6"/><path d="M${x-g} ${y-10}Q${x-1} ${y} ${x-g} ${y+10}M${x+g} ${y-10}Q${x+1} ${y} ${x+g} ${y+10}" fill="none" stroke="${K}" stroke-width="1.5"/>${ar(x-12,y+14,x+10,y-14)}`;
+ if(uni)o+=`<path d="M${x} ${y-18}H${x+18}V${y+18}H${x}" fill="none" stroke="${K}" stroke-width="1.4"/><circle cx="${x+18}" cy="${open?y-9:y-4}" r="4" fill="var(--panel)" stroke="${K}" stroke-width="1.4"/><path d="M${x+12} ${y}L${x+18} ${y+6}L${x+24} ${y}" fill="none" stroke="${K}" stroke-width="1.4"/>`;return o;}
+const selO=(bx)=>`<rect x="270" y="238" width="60" height="24" fill="var(--vfill)" stroke="${K}" stroke-width="1.4"/><path d="M280 242L287 250L280 258M320 242L313 250L320 258" fill="none" stroke="${K}" stroke-width="1.4"/><circle cx="${bx}" cy="250" r="6" fill="${K}"/>`;
+const selY=(sx)=>`<rect x="270" y="238" width="60" height="24" fill="var(--vfill)" stroke="${K}" stroke-width="1.4"/><rect x="${288+sx}" y="244" width="24" height="12" fill="var(--panel)" stroke="${K}" stroke-width="1.4"/>`;
+const hole=(x,y,w,h,lab)=>`<g data-zone="h" class="hole" style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="color-mix(in srgb,var(--c) 16%,var(--panel))" stroke="var(--c)" stroke-width="2.5" stroke-dasharray="7 5"/><text x="${x+w/2}" y="${y+h/2+8}" text-anchor="middle" font-size="24" font-weight="800" fill="var(--c)" font-family="Inter,sans-serif">?</text></g>${lab?tx(x-8,y+h/2+5,lab,'end'):''}`;
+const zone=(id,x,y)=>`<g data-zone="${id}" class="zone" style="cursor:pointer"><rect x="${x-28}" y="${y-24}" width="56" height="48" rx="6" fill="color-mix(in srgb,var(--c) 22%,var(--panel))" stroke="var(--c)" stroke-width="2.5" stroke-dasharray="6 4"/>${tx(x,y+5,'+','middle',800,'var(--c)',20)}</g>`;
+
+// ---- encargos ----
+const JOBS=[
+{col:'#ff3b30',cli:'Cooperativa olivarera · Jaén',tit:'El expulsor de cajas no se mueve',pago:155,ok:'V01',okz:'h',vb:'100 50 370 225',
+ q:'Al apretar el botón, el empujador salía y al soltarlo volvía solo. Desde ayer apretamos y no pasa nada. La pieza del botón estaba partida y la hemos quitado.',
+ cp:'Lo que has comprobado: el manómetro marca 6 bar. Si das aire directo al cilindro, sale; al quitarlo, vuelve.',
+ hint:'Pista: el cilindro está bien. Necesitas una válvula de 3 vías que en reposo NO deje pasar aire y que se accione con el dedo.',
+ bad:{V02:'Con una NA el cilindro estaría fuera todo el rato sin tocar nada.',V03:'Con rodillo nadie podría accionarla con el dedo.',C01:'El cilindro funciona: el cliente lo ha probado con aire directo.'},
+ up:s=>{s.a=!!s.b.p;return[s.a?1:0,.9]},script:[[0,{p:1}],[1.7,{}]],dur:3.4,
+ draw:(s,r)=>cyl(196,80,false,s.pos,s.a,false)+L('208,106 208,170',s.a)+L('208,206 208,240',1)+src(208,248)+(r?v32(160,170,s.a,'push'):hole(146,162,118,52))+tx(186,98,'1.0','end')+tx(128,192,'1.1','end')},
+{col:'#ff8a00',cli:'Granja de cerdos · Los Pedroches (Córdoba)',tit:'La compuerta de la tolva de pienso',pago:210,ok:'C02',okz:'h',vb:'270 46 390 204',
+ q:'La compuerta se abre con una palanca y al soltarla se cierra con fuerza, porque el pienso empuja mucho. Un tractor dobló el cilindro y lo hemos quitado. No sabemos qué modelo era.',
+ cp:'Lo que has comprobado: la válvula 1.1 funciona. De ella salen dos tubos que iban al cilindro.',
+ hint:'Pista: llegan DOS tubos al cilindro y tiene que cerrar con fuerza: el aire debe empujar en los dos sentidos.',
+ bad:{C01:'Un simple efecto tiene una sola toma y vuelve con muelle: no cerraría con fuerza.'},
+ up:s=>{s.a=!!s.b.p;return[s.a?1:0,.9]},script:[[0,{p:1}],[1.7,{}]],dur:3.4,
+ draw:(s,r)=>L('390,150 390,96',s.a)+L('414,150 414,124 506,124 506,96',!s.a)+v52(330,150,s.a,'lever','spring')+L('402,186 402,218',1)+src(402,226)+(r?cyl(378,70,true,s.pos,s.a,!s.a):hole(368,56,170,46))+tx(360,88,'1.0','end')+tx(300,204,'1.1','end')},
+{col:'#18b84a',cli:'Autobuses urbanos · Sevilla',tit:'La puerta del autobús se cierra de golpe',pago:145,ok:'R01',okz:'z2',vb:'270 20 390 230',
+ q:'Cuando el conductor cierra la puerta, da un portazo tremendo. Queremos que se cierre despacio, pero que se siga abriendo rápido para que la gente salga.',
+ cp:'Lo que has comprobado: todo funciona. Cuando el vástago sale, la puerta se cierra. No falta nada roto: hay que AÑADIR una pieza. Elige también el tubo.',
+ hint:'Pista: hay que frenar el aire que SALE del cilindro mientras el vástago sale, y dejar la vuelta libre.',
+ bad:{R02:'Un regulador bidireccional frenaría también la apertura, y el cliente la quiere rápida.','R01@z4':'En ese tubo frenas el aire que entra a empujar. Hay que frenar el aire que sale del lado del vástago.'},
+ up:s=>{s.a=!!s.b.p;return[s.a?1:0,s.a?.27:.9]},script:[[0,{p:1}],[3.9,{}]],dur:5.4,
+ draw:(s,r)=>cyl(378,40,true,s.pos,s.a,!s.a)+L('390,150 390,66',s.a)+L('414,150 414,136 506,136 506,66',!s.a)+v52(330,150,s.a,'lever','spring')+L('402,186 402,218',1)+src(402,226)+(r?reg(506,101,true,!s.a)+tx(540,105,'1.02'):zone('z4',390,101)+zone('z2',506,101))+tx(370,58,'1.0','end')+tx(300,204,'1.1','end')+tx(384,144,'4','end',400,'var(--soft)',11)+tx(420,130,'2','start',400,'var(--soft)',11)},
+{col:'#0a84ff',cli:'Planta de reciclaje · Granada',tit:'La prensa de cartón no baja',pago:245,ok:'V05',okz:'h',vb:'70 50 580 280',
+ q:'El operario maneja la prensa desde una cabina lejana con un pulsador pequeño: mientras lo aprieta, baja; al soltarlo, sube sola. La válvula grande junto a la prensa perdía aire y la quitamos.',
+ cp:'Lo que has comprobado: al pulsar en la cabina sale aire por el tubo fino. El cilindro está bien.',
+ hint:'Pista: la válvula se mueve con aire de pilotaje y tiene que volver sola cuando se suelta el pulsador.',
+ bad:{V04:'Con palanca habría que ir hasta la prensa para moverla.',V06:'La biestable no vuelve sola: la prensa se quedaría abajo al soltar.'},
+ up:s=>{s.a=!!s.b.p;return[s.a?1:0,.9]},script:[[0,{p:1}],[1.7,{}]],dur:3.4,
+ draw:(s,r)=>{const d=s.a?48:0;return cyl(378,70,true,s.pos,s.a,!s.a)+L('390,150 390,96',s.a)+L('414,150 414,124 506,124 506,96',!s.a)+L(`188,240 188,168 ${318+d},168`,s.a,1)+L('402,186 402,218',1)+src(402,226)+v32(140,240,s.a,'push')+L('188,276 188,300',1)+src(188,308)+(r?v52(330,150,s.a,'pilot','spring'):hole(318,142,146,58))+tx(370,88,'1.0','end')+tx(312,214,'1.1','end')+tx(112,262,'1.2','end')+tx(250,160,'pilotaje','middle',400,'var(--soft)',11)}},
+{col:'#b04ee0',cli:'Imprenta · Málaga',tit:'La guillotina es peligrosa',pago:185,ok:'V08',okz:'h',vb:'40 50 600 340',
+ q:'La cuchilla solo debía bajar con los dos botones a la vez, uno con cada mano. El aprendiz cambió la pieza que une los botones y ahora baja con uno solo. La hemos quitado.',
+ cp:'Lo que has comprobado: los dos pulsadores, la válvula 1.1 y el cilindro funcionan bien.',
+ hint:'Pista: solo debe pasar aire si llega por las DOS entradas a la vez.',
+ bad:{V07:'Esa es la selectora (O): justo la que puso el aprendiz. Con ella baja con un solo botón.'},
+ up:s=>{s.A=!!s.b.a;s.B=!!s.b.b;s.o=s.A&&s.B;return[s.o?1:0,.9]},script:[[0,{a:1}],[.9,{a:1,b:1}],[2.6,{}]],dur:4,
+ draw:(s,r)=>logic(s,r?selY(s.A&&!s.B?6:!s.A&&s.B?-6:0):hole(260,234,80,32))},
+{col:'#ff2d92',cli:'Almacén de hortalizas · El Ejido (Almería)',tit:'Un trabajador se quedó encerrado en la cámara',pago:180,ok:'V07',okz:'h',vb:'40 50 600 340',
+ q:'La puerta de la cámara se abre con el botón de fuera o con el de dentro. Cambiamos la pieza que une los botones y ahora solo se abre con los dos a la vez. Un compañero se quedó dentro 20 minutos a 2 °C.',
+ cp:'Lo que has comprobado: los pulsadores, la válvula 1.1 y el cilindro funcionan. Cuando el vástago sale, la puerta se abre.',
+ hint:'Pista: basta con que llegue aire por una entrada O por la otra.',
+ bad:{V08:'Esa es la de simultaneidad (Y): la que estaba puesta. Con ella hacen falta los dos botones.'},
+ up:s=>{s.A=!!s.b.a;s.B=!!s.b.b;s.o=s.A||s.B;return[s.o?1:0,.9]},script:[[0,{b:1}],[1.5,{}],[2.2,{a:1}],[3.6,{}]],dur:5,
+ draw:(s,r)=>logic(s,r?selO(s.A&&!s.B?314:!s.A&&s.B?286:300):hole(260,234,80,32))},
+{col:'#00b8b0',cli:'Envasadora de aceitunas · Dos Hermanas (Sevilla)',tit:'El empujador sale y se queda fuera',pago:255,ok:'V03',okz:'h',vb:'70 40 620 290',
+ q:'Aprietas marcha una vez, el empujador sale, llega al final y vuelve solo. Se cayó un bote encima de una piececita con una ruedecita al final del recorrido, se partió y la quitamos.',
+ cp:'Lo que has comprobado: el pulsador, la válvula 1.1 y el cilindro funcionan. La 1.1 se queda en su posición aunque sueltes el pulsador.',
+ hint:'Pista: algo al final del recorrido tiene que avisar a la 1.1 de que el vástago ha llegado.',
+ bad:{V01:'Con pulsador alguien tendría que apretarlo cada vez para que vuelva.',V06:'La 1.1 ya es biestable y funciona: lo que falta está al final del recorrido.'},
+ up:s=>{s.P=!!s.b.p;s.R=s.rep&&s.pos>=.97;if(s.R)s.bist=0;else if(s.P)s.bist=1;return[s.bist,.7]},script:[[0,{p:1}],[.35,{}]],dur:4.2,
+ draw:(s,r)=>{const d=s.bist?48:0;return cyl(378,70,true,s.pos,!!s.bist,!s.bist)+L('390,150 390,96',!!s.bist)+L('414,150 414,124 506,124 506,96',!s.bist)+L(`188,240 188,168 ${318+d},168`,s.P,1)+L(`608,${r?240:236} 608,168 ${438+d},168`,s.R,1)+v52(330,150,!!s.bist,'pilot','pilot')+L('402,186 402,218',1)+src(402,226)+v32(140,240,s.P,'push')+L('188,276 188,300',1)+src(188,308)+
+  (r?v32(560,240,s.R,'roller')+L('608,276 608,300',1)+src(608,308)+`<line x1="630" y1="58" x2="630" y2="110" stroke="var(--exh)" stroke-width="2" stroke-dasharray="3 3"/>`+tx(636,62,'1.3','start',700,'var(--exh)'):hole(546,234,124,52))+
+  tx(370,88,'1.0','end')+tx(318,212,'1.1','end')+tx(112,262,'1.2','end')+tx(530,264,'1.3','end')+tx(318,160,'14','end',400,'var(--soft)',11)+tx(452,160,'12','start',400,'var(--soft)',11)}}
+];
+function logic(s,mid){const d=s.o?48:0;
+ return cyl(378,70,true,s.pos,s.o,!s.o)+L('390,150 390,96',s.o)+L('414,150 414,124 506,124 506,96',!s.o)+L('148,300 148,250 270,250',s.A,1)+L('488,300 488,250 330,250',s.B,1)+L(`300,238 300,168 ${318+d},168`,s.o,1)+mid+
+ v52(330,150,s.o,'pilot','spring')+L('402,186 402,218',1)+src(402,226)+v32(100,300,s.A,'push')+L('148,336 148,360',1)+src(148,368)+v32(440,300,s.B,'push')+L('488,336 488,360',1)+src(488,368)+
+ tx(370,88,'1.0','end')+tx(326,146,'1.1','end')+tx(300,288,'1.6','middle')+tx(72,322,'1.2','end')+tx(412,322,'1.4','end');}
+
+// ---- tienda ----
+const ITEMS=[
+ ['V01','Válvula 3/2 NC','pulsador y muelle',45,'0 2 150 70',()=>v32(46,14,false,'push')+L('94,14 94,4',0)+L('94,50 94,62',0)],
+ ['V02','Válvula 3/2 NA','pulsador y muelle',45,'0 2 150 70',()=>v32(46,14,false,'push',true)+L('94,14 94,4',0)+L('94,50 94,62',0)],
+ ['V03','Válvula 3/2 NC','rodillo y muelle',55,'0 2 150 70',()=>v32(46,14,false,'roller')+L('94,14 94,4',0)+L('94,50 94,62',0)],
+ ['V04','Válvula 5/2','palanca y muelle',85,'0 2 170 70',()=>v52(34,14,false,'lever','spring')+L('94,14 94,4',0)+L('118,14 118,4',0)+L('106,50 106,62',0)],
+ ['V05','Válvula 5/2','pilotada y muelle',95,'0 2 170 70',()=>v52(30,14,false,'pilot','spring')+L('6,32 18,32',0,1)+L('90,14 90,4',0)+L('114,14 114,4',0)+L('102,50 102,62',0)],
+ ['V06','Válvula 5/2 biestable','pilotada por los dos lados',110,'0 2 170 70',()=>v52(26,14,false,'pilot','pilot')+L('2,32 14,32',0,1)+L('134,32 150,32',0,1)+L('86,14 86,4',0)+L('110,14 110,4',0)+L('98,50 98,62',0)],
+ ['V07','Válvula selectora','función O',30,'240 222 120 48',()=>selO(300)+L('254,250 270,250',0)+L('330,250 346,250',0)+L('300,238 300,226',0)],
+ ['V08','Válvula de simultaneidad','función Y',35,'240 222 120 48',()=>selY(0)+L('254,250 270,250',0)+L('330,250 346,250',0)+L('300,238 300,226',0)],
+ ['R01','Regulador de caudal','unidireccional',25,'20 0 90 72',()=>reg(60,36,true,false)],
+ ['R02','Regulador de caudal','bidireccional',20,'20 0 90 72',()=>reg(60,36,false,false)],
+ ['C01','Cilindro','simple efecto',60,'0 4 190 58',()=>cyl(10,20,false,0,0,0)+L('22,46 22,58',0)],
+ ['C02','Cilindro','doble efecto',90,'0 4 190 58',()=>cyl(10,20,true,0,0,0)+L('22,46 22,58',0)+L('138,46 138,58',0)],
+ ['A01','Unidad de mantenimiento','filtro, regulador, lubricador',120,'0 0 140 60',()=>`<rect x="24" y="8" width="92" height="44" rx="4" fill="none" stroke="var(--soft)" stroke-dasharray="4 3"/><line x1="6" y1="30" x2="134" y2="30" stroke="${K}" stroke-width="1.4"/><path d="M42 18L54 30L42 42L30 30Z" fill="var(--vfill)" stroke="${K}" stroke-width="1.4"/><rect x="62" y="18" width="16" height="24" fill="var(--vfill)" stroke="${K}" stroke-width="1.4"/>${ar(64,40,76,20)}<path d="M98 18L110 30L98 42L86 30Z" fill="var(--vfill)" stroke="${K}" stroke-width="1.4"/>`],
+ ['A02','Manómetro','mide la presión',15,'0 0 100 62',()=>`<circle cx="50" cy="36" r="20" fill="var(--panel)" stroke="${K}" stroke-width="1.6"/>${ar(37,49,63,23)}<line x1="50" y1="16" x2="50" y2="2" stroke="${K}" stroke-width="1.6"/>`]
+];
+const DEFS='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>';
+const icon=it=>`<svg viewBox="${it[4]}" aria-hidden="true">${DEFS}${it[5]()}</svg>`;
+const $=id=>document.getElementById(id);
+$('items').innerHTML=ITEMS.map((it,i)=>`<div class="it" tabindex="0" role="button" data-i="${i}" aria-label="${it[0]} ${it[1]} ${it[2]}, ${it[3]} euros">${icon(it)}<b>${it[0]}</b><em>${it[1]}<br>${it[2]}</em><span class="pr">${it[3]} €</span></div>`).join('');
+
+// ---- estado del juego ----
+const START=100,CUT=[1,.75,.5];
+let G,sim,selIdx=-1;
+function newGame(){const n=G&&G.name||'',g=G&&G.grupo||'';G={j:0,cart:START,res:[],name:n,grupo:g};showIntro();}
+function startJob(){const J=JOBS[G.j];G.fails=0;G.done=false;sim={pos:0,b:{},bist:0,rep:false,demo:-1};
+ document.documentElement.style.setProperty('--c',J.col);
+ $('cli').textContent=J.cli;$('tit').textContent=`Encargo ${G.j+1} · ${J.tit}`;$('pg').textContent=J.pago+' €';
+ $('q').textContent='“'+J.q+'”';$('cp').textContent=J.cp;$('sv').setAttribute('viewBox',J.vb);
+ setMsg('Elige la pieza en la tienda y llévala al hueco.','');hud();}
+function cobro(){return Math.round(JOBS[G.j].pago*CUT[Math.min(G.fails,2)]);}
+function hud(){$('cart').textContent=Math.round(G.cart)+' €';
+ $('acob').textContent=G.j>=JOBS.length?'—':(G.fails>=3?0:cobro())+' €';
+ $('lives').innerHTML=[0,1,2].map(i=>`<i class="${i<G.fails?'x':''}" title="${i<G.fails?'fallo':'intento'}"></i>`).join('');
+ $('dots').innerHTML=JOBS.map((_,i)=>`<i class="${G.res[i]?(G.res[i].ok?'ok':'ko'):i===G.j?'now':''}"></i>`).join('');}
+function setMsg(t,c){const m=$('msg');m.textContent=t;m.className='msg '+c;}
+
+// ---- sonido ----
+let AC;function tone(f,d,t='sine',v=.12,dl=0){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);const s=AC.currentTime+dl;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d);}catch(e){}}
+const sBad=()=>{tone(150,.35,'sawtooth',.1);tone(110,.4,'square',.06,.08)};
+const sGood=()=>[523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.12,i*.09));
+const sCoin=()=>tone(1320,.06,'square',.04);
+
+// ---- colocar pieza ----
+function place(i,z){if(G.done||!$('ov').hidden)return;const it=ITEMS[i],J=JOBS[G.j],code=it[0];
+ if(code===J.ok&&z===J.okz){
+  if(G.cart<it[3]){setMsg('No tienes dinero suficiente para esa pieza.','bad');return;}
+  G.done=true;G.cart-=it[3];hud();sim.rep=true;sim.demo=0;sGood();
+  setMsg(`¡Correcto! Has montado ${code} · ${it[1]} (${it[2]}). Probando la máquina…`,'good');
+  setTimeout(()=>success(it),J.dur*1000+300);return;}
+ G.fails++;sBad();const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');
+ const c=$('cobro');c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit');
+ const why=J.bad[code+'@'+z]||J.bad[code]||'Esa pieza no arregla la avería. Te la devuelven, pero el cliente se impacienta.';
+ if(G.fails>=3){G.done=true;hud();setMsg(why,'bad');setTimeout(lost,900);return;}
+ hud();setMsg(`${why} El cobro baja a ${cobro()} €. ${G.fails>=1?J.hint:''}`,'bad');}
+
+// ---- arrastrar y tocar ----
+const ghost=$('ghost');let drag=null;
+const narrow=matchMedia('(max-width:820px)');
+$('items').addEventListener('pointerdown',e=>{const el=e.target.closest('.it');if(!el)return;const mouse=e.pointerType==='mouse';if(mouse)e.preventDefault();drag={i:+el.dataset.i,x:e.clientX,y:e.clientY,moved:false,el,mouse};if(mouse)try{el.setPointerCapture(e.pointerId);}catch(x){}});
+$('items').addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(!drag.moved&&dx*dx+dy*dy>49){if(!drag.mouse&&(narrow.matches?Math.abs(dx)>Math.abs(dy):Math.abs(dy)>Math.abs(dx))){drag=null;return;}drag.moved=true;ghost.innerHTML=icon(ITEMS[drag.i]);ghost.hidden=false;document.body.classList.add('drag');}
+ if(drag.moved&&e.clientY<90)window.scrollBy(0,-14);if(drag.moved)ghost.style.transform=`translate(${e.clientX}px,${e.clientY}px) translate(-50%,-60%) rotate(-4deg)`;});
+function endDrag(e){if(!drag)return;const d=drag;drag=null;
+ if(d.moved){ghost.hidden=true;document.body.classList.remove('drag');const el=document.elementFromPoint(e.clientX,e.clientY);const z=el&&el.closest('[data-zone]');if(z)place(d.i,z.dataset.zone);else setMsg('Suelta la pieza encima del hueco.','');}
+ else select(d.i);}
+$('items').addEventListener('pointerup',endDrag);$('items').addEventListener('pointercancel',e=>{if(drag&&drag.moved){ghost.hidden=true;document.body.classList.remove('drag');}drag=null;});
+$('items').addEventListener('keydown',e=>{const el=e.target.closest('.it');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(+el.dataset.i);}});
+function select(i){selIdx=selIdx===i?-1:i;document.querySelectorAll('.it').forEach(x=>x.classList.toggle('sel',+x.dataset.i===selIdx));document.body.classList.toggle('picking',selIdx>=0);
+ if(selIdx>=0){const it=ITEMS[i];setMsg(`Has elegido ${it[0]} · ${it[1]} (${it[3]} €). Ahora toca el hueco.`,'');}}
+$('sv').addEventListener('pointerdown',e=>{const z=e.target.closest('[data-zone]');if(z&&selIdx>=0){const i=selIdx;select(i);place(i,z.dataset.zone);}});
+
+// ---- pantallas ----
+const ov=$('ov'),card=$('card');
+function confetti(){const cs=['#ff3b30','#ff8a00','#ffd60a','#18b84a','#0a84ff','#b04ee0','#ff2d92'];let h='';for(let i=0;i<46;i++)h+=`<i class="conf" style="left:${Math.random()*100}%;background:${cs[i%7]};animation-delay:${(Math.random()*.6).toFixed(2)}s"></i>`;return h;}
+function countUp(el,from,to,ms){const t0=performance.now();let last=from;(function f(n){const k=Math.min(1,(n-t0)/ms),v=Math.round(from+(to-from)*(1-(1-k)**3));if(v!==last&&(v-from)%10<3)sCoin();last=v;el.textContent=v+' €';if(k<1)requestAnimationFrame(f);})(t0);}
+function success(it){const J=JOBS[G.j],p=cobro(),from=G.cart,to=G.cart+p;G.res[G.j]={ok:true,net:p-it[3],code:it[0],fails:G.fails,cobro:p,price:it[3]};G.cart=to;
+ card.innerHTML=`${confetti()}<h2>¡Máquina reparada!</h2><p>${J.cli}</p><div class="bill"><div><span>Pago del cliente</span><span class="pos">${J.pago} €</span></div>${G.fails?`<div><span>Descuento por ${G.fails} fallo${G.fails>1?'s':''}</span><span class="neg">−${J.pago-p} €</span></div>`:''}<div><span>Pieza ${it[0]}</span><span class="neg">−${it[3]} €</span></div><div><span><b>Beneficio del encargo</b></span><span class="pos"><b>+${p-it[3]} €</b></span></div></div><div class="total"><small>Cartera</small><span id="tot">${Math.round(from)} €</span></div><button class="go" id="nx">${G.j<6?'Siguiente encargo':'Ver resultado final'}</button>`;
+ ov.hidden=false;countUp($('tot'),Math.round(from),Math.round(to),1400);setTimeout(()=>{hud();},1400);$('nx').onclick=next;$('nx').focus();}
+function lost(){const J=JOBS[G.j],it=ITEMS.find(x=>x[0]===J.ok);G.res[G.j]={ok:false,net:0,code:'—',fails:3,cobro:0,price:0};
+ card.innerHTML=`<h2 style="color:var(--bad)">Encargo perdido</h2><p>Tres fallos: el cliente ha llamado a otra empresa. No cobras nada.</p><div class="bill"><div><span>La pieza correcta era</span><span>${it[0]}</span></div><div><span>${it[1]}</span><span>${it[2]}</span></div></div><p>${J.hint}</p><button class="go" id="nx">${G.j<6?'Siguiente encargo':'Ver resultado final'}</button>`;
+ ov.hidden=false;$('nx').onclick=next;$('nx').focus();}
+function next(){ov.hidden=true;G.j++;if(G.j>=JOBS.length)return end();startJob();}
+function end(){document.documentElement.style.setProperty('--c','#12b347');hud();const ben=Math.round(G.cart-START),nota=Math.max(0,ben/100),st=nota>=9?3:nota>=6.5?2:nota>=5?1:0;
+ card.innerHTML=`${nota>=5?confetti():''}<h2>Semana terminada</h2><div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><table class="res">${JOBS.map((J,i)=>`<tr><td>${i+1}. ${J.cli.split(' · ')[0]}</td><td>${G.res[i].code}</td><td style="color:${G.res[i].ok?'var(--good)':'var(--bad)'}">${G.res[i].ok?'+'+G.res[i].net+' €':'perdido'}</td></tr>`).join('')}</table><div class="bill"><div><span>Cartera final</span><span>${Math.round(G.cart)} €</span></div><div><span>Dinero inicial</span><span class="neg">−${START} €</span></div><div><span><b>Beneficio</b></span><span class="pos"><b>${ben} €</b></span></div></div><div class="total"><small>Nota (beneficio ÷ 100)</small>${nota.toLocaleString('es-ES',{maximumFractionDigits:1})}</div><div class="btns"><button class="go" id="dl">Descargar puntuación (PDF)</button><button class="go alt" id="nx">Jugar otra vez</button></div><p class="dlmsg" id="dlmsg" aria-live="polite"></p>`;
+ ov.hidden=false;$('nx').onclick=()=>{ov.hidden=true;newGame();};$('dl').onclick=download;G.end=new Date();}
+function showIntro(){document.documentElement.style.setProperty('--c','#ff3b30');G.fails=0;startJob();
+ card.innerHTML=`<div class="intro"><h2>Bienvenido a NeumaSur</h2><p>Eres el técnico nuevo del taller. Esta semana tienes 7 encargos de clientes de toda Andalucía.</p><ul><li>Empiezas con <b>${START} €</b> en la cartera para comprar piezas.</li><li>Lee lo que cuenta el cliente y arrastra la pieza correcta desde la tienda hasta el hueco.</li><li>Cada fallo baja lo que vas a cobrar. Con <b>3 fallos</b> pierdes el encargo.</li><li>Si arreglas todo sin fallos ganas <b>1.000 €</b> de beneficio: un 10.</li></ul><label class="field">Nombre y apellidos<input id="nom" autocomplete="name" maxlength="60" required></label><label class="field">Curso y grupo<input id="gru" maxlength="30" placeholder="Por ejemplo: 4.º ESO B"></label><button class="go" id="nx" disabled>Empezar a trabajar</button></div>`;
+ ov.hidden=false;const nom=$('nom'),gru=$('gru'),bt=$('nx');nom.value=G.name;gru.value=G.grupo;
+ const chk=()=>{bt.disabled=nom.value.trim().length<3;};chk();nom.addEventListener('input',chk);
+ const go=()=>{if(bt.disabled){nom.focus();return;}G.name=nom.value.trim().replace(/\s+/g,' ');G.grupo=gru.value.trim();$('who').textContent=G.name+(G.grupo?' · '+G.grupo:'');ov.hidden=true;};
+ bt.onclick=go;[nom,gru].forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter')go();}));nom.focus();}
+
+// ---- informe PDF ----
+let DLP=null;try{if(window.claude&&claude.use)DLP=claude.use('downloads');}catch(e){}
+function esc2(t){return String(t);}
+function wrapFit(ctx,t,max){while(ctx.measureText(t).width>max&&t.length>3)t=t.slice(0,-2)+'…';return t;}
+async function reportCanvas(){try{await document.fonts.ready;}catch(e){}
+ const W=1240,H=1754,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const F=(w,s,f='Inter')=>`${w} ${s}px ${f}, Arial, sans-serif`;
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#ffd60a';x.fillRect(0,0,W,230);x.fillStyle='#121418';x.fillRect(0,230,W,10);
+ x.fillStyle='#121418';x.font=F(800,64,'"Inter Tight"');x.fillText('NeumaSur',80,115);
+ x.font=F(600,30);x.fillText('Taller de averías neumáticas · Informe de puntuación',80,170);
+ x.font=F(500,24);x.fillStyle='#3a3000';x.fillText('Tecnología 4.º ESO · Neumática',80,208);
+ const ben=Math.round(G.cart-START),nota=Math.max(0,ben/100);const d=G.end||new Date();
+ const fecha=d.toLocaleDateString('es-ES')+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+ x.fillStyle='#4d5560';x.font=F(600,24);x.fillText('ALUMNO/A',80,310);x.fillText('CURSO Y GRUPO',80,410);x.fillText('FECHA',700,410);
+ x.fillStyle='#121418';x.font=F(700,44);x.fillText(wrapFit(x,G.name||'Sin nombre',1080),80,362);
+ x.font=F(600,34);x.fillText(wrapFit(x,G.grupo||'—',580),80,458);x.fillText(fecha,700,458);
+ const box=(bx,lab,val,col)=>{x.fillStyle=col;x.beginPath();x.roundRect(bx,510,520,190,24);x.fill();x.fillStyle='#fff';x.font=F(700,26);x.fillText(lab,bx+32,560);x.font=F(800,92,'"Inter Tight"');x.fillText(val,bx+32,668);};
+ box(80,'BENEFICIO TOTAL',ben+' €','#12b347');box(640,'NOTA (beneficio ÷ 100)',nota.toLocaleString('es-ES',{maximumFractionDigits:2}),'#0a84ff');
+ const cols=[80,130,560,690,790,920,1040,1160],hd=['#','Cliente','Pieza','Fallos','Cobrado','Pieza €','Beneficio'];
+ let y=790;x.fillStyle='#121418';x.fillRect(80,y-44,1080,64);x.fillStyle='#ffd60a';x.font=F(700,24);
+ hd.forEach((h,i)=>{x.textAlign=i>=3?'right':'left';x.fillText(h,i>=3?cols[i+1]-14:cols[i]+12,y);});
+ x.textAlign='left';y+=20;
+ JOBS.forEach((J,i)=>{const r=G.res[i]||{ok:false,net:0,code:'—',fails:0,cobro:0,price:0};const ry=y+i*92;
+  x.fillStyle=i%2?'#fff':'#fff8d6';x.fillRect(80,ry,1080,92);x.fillStyle=J.col;x.fillRect(80,ry,10,92);
+  x.fillStyle='#121418';x.font=F(700,26);x.fillText(String(i+1),cols[0]+20,ry+40);
+  x.font=F(700,24);x.fillText(wrapFit(x,J.cli.split(' · ')[0],410),cols[1]+12,ry+40);x.font=F(500,20);x.fillStyle='#4d5560';x.fillText(wrapFit(x,J.tit,410),cols[1]+12,ry+72);
+  x.fillStyle='#121418';x.font=F(700,24);x.fillText(r.code,cols[2]+12,ry+40);x.font=F(600,20);x.fillStyle=r.ok?'#0a7a32':'#c40000';x.fillText(r.ok?'Reparado':'Perdido',cols[2]+12,ry+72);
+  x.textAlign='right';x.fillStyle='#121418';x.font=F(600,24);
+  x.fillText(String(r.fails),cols[4]-14,ry+52);x.fillText(r.cobro+' €',cols[5]-14,ry+52);x.fillText(r.price?'−'+r.price+' €':'—',cols[6]-14,ry+52);
+  x.font=F(800,26);x.fillStyle=r.ok?'#0a7a32':'#c40000';x.fillText((r.ok?'+':'')+r.net+' €',cols[7]-14,ry+52);x.textAlign='left';});
+ y+=7*92;x.fillStyle='#121418';x.fillRect(80,y,1080,4);x.font=F(800,30);x.fillText('Total',cols[1]+12,y+52);x.textAlign='right';
+ const tc=G.res.reduce((a,r)=>a+(r?r.cobro:0),0),tp=G.res.reduce((a,r)=>a+(r?r.price:0),0);
+ x.font=F(700,26);x.fillText(tc+' €',cols[5]-14,y+52);x.fillText('−'+tp+' €',cols[6]-14,y+52);x.font=F(800,30);x.fillStyle='#0a7a32';x.fillText(ben+' €',cols[7]-14,y+52);x.textAlign='left';
+ const ok=G.res.filter(r=>r&&r.ok).length,fl=G.res.reduce((a,r)=>a+(r?r.fails:0),0);
+ x.fillStyle='#121418';x.font=F(600,26);x.fillText(`Encargos reparados: ${ok} de 7 · Fallos totales: ${fl} · Cartera final: ${Math.round(G.cart)} € (inicio: ${START} €)`,80,y+130);
+ x.fillStyle='#4d5560';x.font=F(500,22);
+ ['Reglas: cada fallo baja el cobro del encargo (75 % y 50 %); con 3 fallos el encargo se pierde y no se cobra.','Beneficio de cada encargo = cobrado − precio de la pieza. Nota = beneficio total ÷ 100 (máximo 10).'].forEach((t,i)=>x.fillText(t,80,y+190+i*36));
+ x.fillStyle='#ffd60a';x.fillRect(0,H-70,W,70);x.fillStyle='#121418';x.font=F(600,22);x.fillText('Informe generado por el juego NeumaSur · Entregar en Classroom',80,H-28);
+ return c;}
+function pdfFromJpeg(jpg,w,h){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const add=b=>{if(typeof b==='string')b=enc.encode(b);parts.push(b);len+=b.length;};
+ const PW=595.28,PH=841.89;add('%PDF-1.4\n%\xE2\xE3\n');
+ const obj=(n,body,stream)=>{offs[n]=len;add(`${n} 0 obj\n${body}\n`);if(stream){add('stream\n');add(stream);add('\nendstream\n');}add('endobj\n');};
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+ obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+ obj(4,`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`,jpg);
+ const cs=enc.encode(`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`);obj(5,`<< /Length ${cs.length} >>`,cs);
+ const xr=len;let t=`xref\n0 6\n0000000000 65535 f \n`;for(let i=1;i<=5;i++)t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ add(t+`trailer\n<< /Size 6 /Root 1 0 R /Info << /Title (Informe NeumaSur) /Producer (NeumaSur) >> >>\nstartxref\n${xr}\n%%EOF\n`);
+ const out=new Uint8Array(len);let p=0;for(const b of parts){out.set(b,p);p+=b.length;}return out;}
+async function buildPdf(){const c=await reportCanvas();const url=c.toDataURL('image/jpeg',.9);const bin=atob(url.split(',')[1]);const jpg=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)jpg[i]=bin.charCodeAt(i);return pdfFromJpeg(jpg,c.width,c.height);}
+async function download(){const m=$('dlmsg'),b=$('dl');m.style.color='';m.textContent='Preparando el informe…';b.disabled=true;
+ try{const pdf=await buildPdf();const fn='NeumaSur_'+(G.name||'alumno').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')+'.pdf';
+  const d=DLP?await DLP:null;if(!d){m.textContent='La descarga no está disponible en esta vista. Abre el juego en el navegador de un ordenador.';m.style.color='var(--bad)';return;}
+  await d.save({filename:fn,data:new Blob([pdf])});m.textContent='Informe descargado: '+fn+'. Súbelo a la tarea de Classroom.';m.style.color='var(--good)';}
+ catch(e){const c=e&&e.code;m.style.color='var(--bad)';m.textContent=c==='declined'?'Descarga cancelada. Puedes intentarlo otra vez.':c==='rate_limited'?'Espera un momento y vuelve a intentarlo.':c==='host_unavailable'?'Esta app no puede guardar archivos. Abre el juego en un navegador o en un ordenador.':'No se ha podido descargar. Inténtalo otra vez.';}
+ finally{b.disabled=false;}}
+// ---- bucle ----
+let last=performance.now(),lastSvg='';
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(G&&G.j<JOBS.length){const J=JOBS[G.j];
+  if(sim.demo>=0){sim.demo+=dt;let inp={};for(const [t,v] of J.script)if(sim.demo>=t)inp=v;sim.b=inp;if(sim.demo>J.dur)sim.b={};}
+  const [tg,v]=J.up(sim);sim.pos+=Math.max(-v*dt,Math.min(v*dt,tg-sim.pos));
+  const h=DEFS+J.draw(sim,sim.rep);if(h!==lastSvg){$('sv').innerHTML=h;lastSvg=h;}}
+ requestAnimationFrame(frame);}
+newGame();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
